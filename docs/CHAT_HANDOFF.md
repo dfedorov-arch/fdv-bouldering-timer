@@ -1,5 +1,14 @@
 # FDV Bouldering Timer — контекст следующего чата
 
+## 3.1.3 / build460 prepared from stable 3.1.2
+
+The owner requested a stable release based on 3.1.2 with only the Festival
+changes from develop commit a02cfeb. Main retains the 3.1.2 implementation of
+rotation seeking, launchers and SEC. The Festival hours preference and break
+background are shared by Modern, Legacy and standalone screens.
+
+Build460 follows develop build459. Release notes are in releases/v3.1.3.md.
+
 ## Latest stable 3.1.2 / build458 (20 November 2026)
 
 Published [v3.1.2](https://github.com/dfedorov-arch/fdv-bouldering-timer/releases/tag/v3.1.2)

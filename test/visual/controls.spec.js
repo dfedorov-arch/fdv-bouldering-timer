@@ -21,6 +21,75 @@ async function open(browser,server,id,viewport={width:1280,height:900},legacy=fa
   return {page,context,errors};
 }
 
+test("Festival hours setting synchronizes Modern and Legacy and returns to seconds below an hour",async({browser})=>{
+  await runFixture(async server=>{
+    await server.action({type:"primary",primaryClientId:"clock-test"});
+    await server.action({type:"settings",activePreset:"festival",
+      settings:{rotationMinutes:120,breakSeconds:5400,oneShot:false}});
+    const primary=await open(browser,server,"clock-test");
+    const viewer=await open(browser,server,"hours-viewer");
+    const legacy=await open(browser,server,"hours-legacy",undefined,true);
+    try {
+      const page=primary.page;
+      await expect(page.locator("#festivalHoursRow")).toBeVisible();
+      await expect(page.locator("#flashRow")).toBeHidden();
+      await expect(page.locator("#time")).toHaveAttribute("aria-label","120:00");
+      await page.locator("#festivalHoursToggle").check();
+      for(const opened of [primary,viewer]) await expect(opened.page.locator("#time")).toHaveAttribute("aria-label","2ч00м");
+      await expect(legacy.page.locator("#time")).toContainText("2ч00м");
+
+      for(const [elapsed,label] of [[1800,"1ч30м"],[3600,"1ч00м"],[3601,"59:59"],[7200,"1ч30м"]]){
+        await server.action({type:"seek",elapsed});
+        for(const opened of [primary,viewer]) await expect(opened.page.locator("#time")).toHaveAttribute("aria-label",label);
+        await expect(legacy.page.locator("#time")).toContainText(label);
+        if(elapsed===7200){
+          for(const opened of [primary,viewer]) await expect(opened.page.locator(".timer-column")).toHaveCSS("background-color","rgb(40, 99, 15)");
+          await expect(legacy.page.locator("#timerPane")).toHaveCSS("background-color","rgb(40, 99, 15)");
+        }
+      }
+      await page.evaluate(()=>{document.body.classList.remove("flash");flash();});
+      await expect(page.locator("body")).not.toHaveClass(/\bflash\b/);
+      await page.reload();
+      await expect(page.locator("#festivalHoursToggle")).toBeChecked();
+      await server.restart();
+      expect((await server.state()).festivalHours).toBe(true);
+      await server.action({type:"seek",elapsed:1800});
+      await expect(page.locator("#time")).toHaveAttribute("aria-label","1ч30м");
+      const box=await page.locator("#time").boundingBox();
+      expect(box.width).toBeLessThan(1280);
+      await page.screenshot({path:test.info().outputPath("festival-hours.png")});
+      await page.locator("#festivalHoursToggle").uncheck();
+      await expect(viewer.page.locator("#time")).toHaveAttribute("aria-label","90:00");
+      await expect(legacy.page.locator("#time")).toContainText("90:00");
+      await server.action({type:"settings",activePreset:"classic",
+        settings:{rotationMinutes:90,breakSeconds:15,oneShot:false}});
+      await server.action({type:"reset",activePreset:"classic",settings:{rotationSeconds:5400,breakSeconds:15,oneShot:false}});
+      await expect(page.locator("#flashRow")).toBeVisible();
+      await expect(page.locator("#festivalHoursRow")).toBeHidden();
+      expect([...primary.errors,...viewer.errors,...legacy.errors]).toEqual([]);
+    } finally {for(const opened of [primary,viewer,legacy])await opened.context.close();}
+  }, { liveClocks: false });
+});
+
+test("standalone Festival retains hours and switches to seconds below an hour",async({browser})=>{
+  const context=await browser.newContext();
+  try {
+    await context.route("**/*",route=>route.request().url()==="http://standalone.invalid/"
+      ? route.fulfill({path:path.resolve(__dirname,"../../docs/standalone.html"),contentType:"text/html; charset=utf-8"}) : route.abort());
+    const page=await context.newPage();
+    await page.goto("http://standalone.invalid/");
+    await page.waitForFunction(()=>standaloneMode);
+    await page.evaluate(()=>setPreset("festival"));
+    await page.locator("#festivalHoursToggle").check();
+    await expect(page.locator("#time")).toHaveAttribute("aria-label","2ч00м");
+    await page.reload();
+    await expect(page.locator("#festivalHoursToggle")).toBeChecked();
+    await expect(page.locator("#time")).toHaveAttribute("aria-label","2ч00м");
+    await page.evaluate(()=>{state.elapsedBeforePause=3601;render();});
+    await expect(page.locator("#time")).toHaveAttribute("aria-label","59:59");
+  } finally {await context.close();}
+});
+
 test("CTRL exposes only four controls, supports hotkeys and revocation, and remains unavailable in Legacy",async({browser})=>{
   await runFixture(async server=>{
     await server.action({type:"primary",primaryClientId:"clock-test"});

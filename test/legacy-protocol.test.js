@@ -244,7 +244,7 @@ test("Legacy uses the configured countdown colors while waiting for a scheduled 
   assert.match(legacy, /countdownText: colorValue\(config\.countdownTextColor, timerColors\.countdownText\)/);
   assert.match(legacy, /countdownBg: colorValue\(config\.countdownBackgroundColor, timerColors\.countdownBg\)/);
   assert.match(legacy, /var countdownPhase = view\.phase === "start" \|\| Boolean\(state && state\.waitingForManualStart\);/);
-  assert.match(legacy, /timerPaneEl\.style\.backgroundColor = countdownPhase \? timerColors\.countdownBg/);
+  assert.match(legacy, /timerPaneEl\.style\.backgroundColor = countdownPhase \|\| festivalBreak \? timerColors\.countdownBg/);
   assert.match(legacy, /timeEl\.style\.color = countdownPhase \? timerColors\.countdownText/);
 });
 

@@ -643,15 +643,15 @@
   </div>
   <div id="protocolPane"><div id="protocolLayout"></div></div>
 
-  <script src="lib/rotation-slots.js?v=458"></script>
-  <script src="lib/final-appeals.js?v=458"></script>
-  <script src="lib/start-list-display.js?v=458"></script>
-  <script src="lib/client-secondary-server.js?v=458"></script>
+  <script src="lib/rotation-slots.js?v=460"></script>
+  <script src="lib/final-appeals.js?v=460"></script>
+  <script src="lib/start-list-display.js?v=460"></script>
+  <script src="lib/client-secondary-server.js?v=460"></script>
   <script src="lib/client-delivery.js?v=448"></script>
-  <script src="lib/timer-stretch.js?v=458"></script>
+  <script src="lib/timer-stretch.js?v=460"></script>
   <script>
     (function () {
-      var legacyBuildNumber = 458;
+      var legacyBuildNumber = 460;
       var state = null;
       var serverOffset = 0;
       var lastContact = 0;
@@ -1306,6 +1306,7 @@
 
       function wideTimerText(value) {
         var text = String(value || "88:88");
+        if (/[чh]/.test(text)) return text.replace(/[0-9]/g, "8");
         var colon = text.indexOf(":");
         var minuteDigits = colon > 0 ? colon : 2;
         var wide = "";
@@ -2693,10 +2694,16 @@
         renderProtocols(view);
         renderCycleBadge(view);
         var countdownPhase = view.phase === "start" || Boolean(state && state.waitingForManualStart);
-        timerPaneEl.style.backgroundColor = countdownPhase ? timerColors.countdownBg : breakColors ? timerColors.breakBg : view.warning ? timerColors.warningBg : timerColors.rotationBg;
+        var festivalBreak = state && state.runtimePreset === "festival" && view.isBreak;
+        timerPaneEl.style.backgroundColor = countdownPhase || festivalBreak ? timerColors.countdownBg : breakColors ? timerColors.breakBg : view.warning ? timerColors.warningBg : timerColors.rotationBg;
         document.body.style.backgroundColor = "#161b22";
         timeEl.style.color = countdownPhase ? timerColors.countdownText : breakColors ? timerColors.breakText : view.warning ? timerColors.warningText : timerColors.rotationText;
         var label = formatTime(view.seconds);
+        if (state && state.runtimePreset === "festival" && state.festivalHours && view.seconds >= 3600) {
+          var minutes = Math.floor(view.seconds / 60);
+          label = Math.floor(minutes / 60) + (state.language === "en" ? "h" : "ч")
+            + ("0" + minutes % 60).slice(-2) + (state.language === "en" ? "m" : "м");
+        }
         if (timeDigitsEl.innerHTML !== label) {
           fitTextChanged = rememberFitText(label);
           timeDigitsEl.innerHTML = label;

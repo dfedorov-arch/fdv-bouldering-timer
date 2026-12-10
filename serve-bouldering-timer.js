@@ -33,7 +33,7 @@ const legacyRuntimeStatePath = runtimeStatePath;
 const beepsPath = path.join(root, "beeps");
 const fontsPath = path.join(root, "fonts");
 const offlineAudioPath = path.join(root, "lib", "offline-audio.js");
-const BUILD_NUMBER = 458;
+const BUILD_NUMBER = 460;
 const serverInstanceId = crypto.randomUUID();
 let serverAudio = null;
 const launcherLanguageToken = process.env.FDV_LAUNCHER_LANGUAGE_TOKEN || "";
@@ -451,6 +451,7 @@ const timerState = {
   instancesFullscreen: false,
   globalSound: config.sound,
   flashing: config.flashing,
+  festivalHours: false,
   muteBreakWarnings: false,
   speakerKeepAwake: config.speakerKeepAwake,
   limitedControlClientIds: [],
@@ -1051,6 +1052,7 @@ function assignTimerState(source = {}) {
     "instancesFullscreen",
     "globalSound",
     "flashing",
+    "festivalHours",
     "muteBreakWarnings",
     "limitedControlClientIds",
     "festivalAnnouncements",
@@ -2726,6 +2728,10 @@ function handleRequest(req, res) {
         timerState.version += 1;
       }
 
+      if (type === "festivalHours") {
+        timerState.festivalHours = body.enabled === true;
+        timerState.version += 1;
+      }
       if (type === "flashing") {
         timerState.flashing = Boolean(body.enabled);
         timerState.version += 1;
