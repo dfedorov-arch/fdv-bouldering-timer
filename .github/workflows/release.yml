@@ -127,8 +127,8 @@ jobs:
         include:
           - { runner: ubuntu-latest, rid: linux-x64, artifact: linux-launcher-x64 }
           - { runner: ubuntu-latest, rid: linux-arm64, artifact: linux-launcher-arm64 }
-          - { runner: macos-latest, rid: osx-x64, artifact: macos-launcher-x64 }
-          - { runner: macos-latest, rid: osx-arm64, artifact: macos-launcher-arm64 }
+          - { runner: macos-15, rid: osx-x64, artifact: macos-launcher-x64 }
+          - { runner: macos-15, rid: osx-arm64, artifact: macos-launcher-arm64 }
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
@@ -233,7 +233,7 @@ jobs:
         include:
           - { arch: x64, artifact: macos-launcher-x64 }
           - { arch: arm64, artifact: macos-launcher-arm64 }
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
