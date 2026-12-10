@@ -1,15 +1,32 @@
 # FDV Bouldering Timer — контекст следующего чата
 
-## 3.1.3 / build460 prepared from stable 3.1.2
+## Latest stable 3.1.3 / build460 (10 December 2026)
 
-The owner requested a stable release based on 3.1.2 with only the Festival
-changes from develop commit a02cfeb. Main retains the 3.1.2 implementation of
-rotation seeking, launchers and SEC. The Festival hours preference and break
-background are shared by Modern, Legacy and standalone screens.
-
+Published [v3.1.3](https://github.com/dfedorov-arch/fdv-bouldering-timer/releases/tag/v3.1.3)
+at 8623eda0527643678d1f63784fa2a10d00f3fbf2, based on stable 3.1.2 with only
+the Festival changes from develop commit a02cfeb. Main retains the 3.1.2
+implementation of rotation seeking, launchers and SEC. The Festival hours
+preference and break background work on Modern, Legacy and standalone screens.
 Build460 follows develop build459. Release notes are in releases/v3.1.3.md.
 
-## Latest stable 3.1.2 / build458 (20 November 2026)
+All 15 required jobs in
+[build 48607515111](https://github.com/dfedorov-arch/fdv-bouldering-timer/actions/runs/48607515111)
+passed. A separate
+[publication job](https://github.com/dfedorov-arch/fdv-bouldering-timer/actions/runs/48610191288)
+verified successful build identity, source equality to the tag except the CI
+workflow, all 16 package SHA-256 sums, 18 files and v3.1.3/build460 metadata.
+Published asset digests, Latest designation and bilingual notes were verified.
+The temporary publication workflow was removed after completion.
+
+CI packaging required installing unzip on the updated Windows runner and using
+macos-15-intel runners after ARM runner queues stalled. The initial Legacy x64
+browser run passed 46/47 cases. Its failed SEC audio retention check passed on
+the repeat and all 47 cases passed in the final build. Local validation passed
+654 Node tests and two Festival browser scenarios each in Chromium and WebKit.
+The project site deployed successfully from the release source. Existing
+running timer instances were left running.
+
+## Previous release 3.1.2 / build458 (20 November 2026)
 
 Published [v3.1.2](https://github.com/dfedorov-arch/fdv-bouldering-timer/releases/tag/v3.1.2)
 at commit ef62b7a0d32640801c3a61a41fb09c0f02231ca7. All 15 required
