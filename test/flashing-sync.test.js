@@ -12,7 +12,7 @@ const server = fs.readFileSync(path.join(root, "serve-bouldering-timer.js"), "ut
 test("server persists and broadcasts the flashing preference", () => {
   assert.match(server, /flashing: config\.flashing/);
   assert.match(server, /if \(type === "flashing"\) \{\s*timerState\.flashing = Boolean\(body\.enabled\);/);
-  assert.match(server, /"flashing",\s*"muteBreakWarnings",\s*"limitedControlClientIds",\s*"festivalAnnouncements"/);
+  assert.match(server, /"flashing",\s*"festivalHours",\s*"muteBreakWarnings",\s*"limitedControlClientIds",\s*"festivalAnnouncements"/);
 });
 
 test("clients apply remote flashing and keep standalone flashing locally", () => {
@@ -20,7 +20,7 @@ test("clients apply remote flashing and keep standalone flashing locally", () =>
   assert.match(index, /els\.flashToggle\.checked = state\.flashing;/);
   assert.match(index, /sendServerAction\("flashing", \{\s*enabled: state\.flashing/);
   assert.match(index, /flashing: snapshot\.state\.flashing !== false/);
-  assert.match(index, /if \(!state\.flashing\) return;/);
+  assert.match(index, /if \(!state\.flashing \|\| state\.runtimePreset === "festival"\) return;/);
 });
 
 test("flash overlay is confined to the timer column and cannot cover the start list", () => {

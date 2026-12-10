@@ -451,6 +451,7 @@ const timerState = {
   instancesFullscreen: false,
   globalSound: config.sound,
   flashing: config.flashing,
+  festivalHours: false,
   muteBreakWarnings: false,
   speakerKeepAwake: config.speakerKeepAwake,
   limitedControlClientIds: [],
@@ -1051,6 +1052,7 @@ function assignTimerState(source = {}) {
     "instancesFullscreen",
     "globalSound",
     "flashing",
+    "festivalHours",
     "muteBreakWarnings",
     "limitedControlClientIds",
     "festivalAnnouncements",
@@ -2754,6 +2756,10 @@ function handleRequest(req, res) {
         timerState.version += 1;
       }
 
+      if (type === "festivalHours") {
+        timerState.festivalHours = body.enabled === true;
+        timerState.version += 1;
+      }
       if (type === "flashing") {
         timerState.flashing = Boolean(body.enabled);
         timerState.version += 1;

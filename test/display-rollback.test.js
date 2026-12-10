@@ -21,10 +21,14 @@ function harness(settings = { rotationSeconds: 60, breakSeconds: 0, oneShot: fal
   const audio = [];
   const noop = () => {};
   const elements = {};
-  for (const key of ["phase", "status", "cycleMeta", "rotationMeta", "nextMeta", "timeMinutes", "timeSeconds"]) {
+  for (const key of ["phase", "status", "cycleMeta", "rotationMeta", "nextMeta", "timeMinutes", "timeSeconds", "timeSeparator", "timeUnit"]) {
     elements[key] = { textContent: "" };
   }
-  elements.time = { setAttribute: noop };
+  const timeClasses = new Set();
+  elements.time = { setAttribute: noop, classList: {
+    contains: value => timeClasses.has(value),
+    toggle: (value, enabled) => enabled ? timeClasses.add(value) : timeClasses.delete(value)
+  } };
   const context = vm.createContext({
     pageAudioSuspended: false,
     performance: { now: () => now },

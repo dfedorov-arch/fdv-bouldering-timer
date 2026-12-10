@@ -2012,6 +2012,13 @@
       text-align: left;
     }
 
+    .time-unit,
+    .time.hours-format .time-separator {
+      font-size: .4em;
+      transform: none;
+    }
+    .time.hours-format #timeMinutes { min-width: 1ch; }
+
     .time-separator {
       flex: 0 0 auto;
       text-align: center;
@@ -2252,6 +2259,10 @@
 
     body.break-active .time {
       color: var(--timer-break-text);
+    }
+
+    body.festival-break.break-active .timer-column {
+      background: var(--timer-countdown-bg);
     }
 
     .compact-actions {
@@ -3142,7 +3153,8 @@
           <label class="other-sound-option primary-option"><span id="instancesSoundLabel" title="Звук в других браузерах">Звук: остальные</span><input id="instancesSoundToggle" type="checkbox" aria-label="Звук в других браузерах"></label>
         </div>
         <div class="signal-options-row">
-          <label class="switch-row"><span id="flashLabel">Мигание</span><input id="flashToggle" type="checkbox" checked></label>
+          <label id="flashRow" class="switch-row"><span id="flashLabel">Мигание</span><input id="flashToggle" type="checkbox" checked></label>
+          <label id="festivalHoursRow" class="switch-row" hidden><span id="festivalHoursLabel">Время в часах</span><input id="festivalHoursToggle" type="checkbox"></label>
           <label class="switch-row"><span id="muteBreakWarningsLabel">Звук в перерыве</span><input id="muteBreakWarningsToggle" type="checkbox" checked></label>
         </div>
         <label id="speakerKeepAwakeRow" class="switch-row"><span id="speakerKeepAwakeLabel">Не давать заснуть колонке</span><input id="speakerKeepAwakeToggle" type="checkbox" checked></label>
@@ -3199,8 +3211,8 @@
             <div id="phase" class="phase ready">Готовность</div>
             <div id="time" class="time" aria-label="04:00">
               <span id="timeMinutes" class="time-part">04</span>
-              <span class="time-separator">:</span>
-              <span id="timeSeconds" class="time-part">00</span>
+              <span id="timeSeparator" class="time-separator">:</span>
+              <span id="timeSeconds" class="time-part">00</span><span id="timeUnit" class="time-unit" hidden></span>
             </div>
             <div id="serverClockDisplay" class="server-clock-display" aria-label="Время сервера" hidden>00:00:00</div>
             <div class="meta" aria-live="polite">
@@ -3286,6 +3298,7 @@
       activeSettings: null,
       soundProfile: "",
       flashing: true,
+      festivalHours: false,
       muteBreakWarnings: false,
       speakerKeepAwake: true,
       festivalAnnouncements: true,
@@ -3571,6 +3584,10 @@
       instancesFullscreenLabel: document.getElementById("instancesFullscreenLabel"),
       instancesFullscreenRow: document.getElementById("instancesFullscreenRow"),
       flashLabel: document.getElementById("flashLabel"),
+      flashRow: document.getElementById("flashRow"),
+      festivalHoursRow: document.getElementById("festivalHoursRow"),
+      festivalHoursLabel: document.getElementById("festivalHoursLabel"),
+      festivalHoursToggle: document.getElementById("festivalHoursToggle"),
       speakerKeepAwakeRow: document.getElementById("speakerKeepAwakeRow"),
       speakerKeepAwakeLabel: document.getElementById("speakerKeepAwakeLabel"),
       speakerKeepAwakeToggle: document.getElementById("speakerKeepAwakeToggle"),
@@ -3642,6 +3659,8 @@
       time: document.getElementById("time"),
       timeMinutes: document.getElementById("timeMinutes"),
       timeSeconds: document.getElementById("timeSeconds"),
+      timeSeparator: document.getElementById("timeSeparator"),
+      timeUnit: document.getElementById("timeUnit"),
       cycleMeta: document.getElementById("cycleMeta"),
       rotationMeta: document.getElementById("rotationMeta"),
       nextMeta: document.getElementById("nextMeta"),
@@ -5034,6 +5053,7 @@
           activeSettings: state.activeSettings,
           soundProfile: state.soundProfile,
           flashing: state.flashing,
+          festivalHours: state.festivalHours,
           muteBreakWarnings: state.muteBreakWarnings,
           speakerKeepAwake: state.speakerKeepAwake,
           festivalAnnouncements: state.festivalAnnouncements,
@@ -5141,6 +5161,7 @@
             activeSettings: state.activeSettings,
             soundProfile: state.soundProfile,
             flashing: state.flashing,
+            festivalHours: state.festivalHours,
           muteBreakWarnings: state.muteBreakWarnings,
           speakerKeepAwake: state.speakerKeepAwake,
             festivalAnnouncements: state.festivalAnnouncements,
@@ -5245,6 +5266,7 @@
             : snapshot.state.activeSettings?.oneShot ? "final" : snapshot.state.activePreset || "classic",
           activeSettings: snapshot.state.activeSettings || activeSettingsFromDraft(),
           flashing: snapshot.state.flashing !== false,
+          festivalHours: snapshot.state.festivalHours === true,
           muteBreakWarnings: Boolean(snapshot.state.muteBreakWarnings),
           speakerKeepAwake: snapshot.state.speakerKeepAwake !== false,
           festivalAnnouncements: snapshot.state.festivalAnnouncements !== false,
@@ -5313,6 +5335,7 @@
         els.instancesSoundToggle.checked = instancesSoundEnabled;
         els.instancesFullscreenToggle.checked = instancesFullscreenEnabled;
         els.flashToggle.checked = state.flashing;
+        els.festivalHoursToggle.checked = state.festivalHours;
         els.muteBreakWarningsToggle.checked = !state.muteBreakWarnings;
       els.speakerKeepAwakeToggle.checked = state.speakerKeepAwake !== false;
         els.festivalAnnouncementsToggle.checked = state.festivalAnnouncements;
@@ -6525,6 +6548,7 @@
       els.primaryRow.title = t("primaryHint");
       els.instancesFullscreenRow.title = t("fullscreenHint");
       els.flashLabel.textContent = t("flashing");
+      els.festivalHoursLabel.textContent = language === "ru" ? "Время в часах" : "Time in hours";
       els.muteBreakWarningsLabel.textContent = t("muteBreakWarnings");
       els.muteBreakWarningsLabel.closest("label").title = t("breakSoundHint");
       els.controlsTitle.textContent = t("controls");
@@ -6658,6 +6682,7 @@
       els.speakerKeepAwakeToggle.checked = state.speakerKeepAwake;
       state.flashing = config.flashing !== false;
       els.flashToggle.checked = state.flashing;
+      els.festivalHoursToggle.checked = state.festivalHours;
       globalSoundEnabled = config.sound !== false;
       primarySoundEnabled = readPrimarySoundPreference(globalSoundEnabled);
       if (config.primaryBrowser && !state.running && !state.elapsedBeforePause) {
@@ -6722,6 +6747,8 @@
       els.finalRoundFormatField.hidden = !finalMode;
       els.finalRestField.hidden = true; // New Final rest follows the fixed competition schedule.
       els.festivalAnnouncementsRow.hidden = !festivalMode;
+      els.flashRow.hidden = festivalMode;
+      els.festivalHoursRow.hidden = !festivalMode;
       els.startListToggleRow.hidden = festivalMode;
       updateStartListVisibility();
     }
@@ -6780,12 +6807,22 @@
     }
 
     function setDisplayTime(seconds) {
-      const parts = timeParts(seconds);
-      const label = `${parts.minutes}:${parts.seconds}`;
+      const hours = state.runtimePreset === "festival" && state.festivalHours && seconds >= 3600;
+      const parts = hours
+        ? { minutes: String(Math.floor(seconds / 3600)), seconds: String(Math.floor(seconds / 60) % 60).padStart(2, "0") }
+        : timeParts(seconds);
+      const separator = hours ? language === "ru" ? "ч" : "h" : ":";
+      const unit = hours ? language === "ru" ? "м" : "m" : "";
+      const label = `${parts.minutes}${separator}${parts.seconds}${unit}`;
       if (label === lastDisplayTimeLabel) return;
-      const minuteDigitsChanged = parts.minutes.length !== lastDisplayMinuteDigits;
+      const minuteDigitsChanged = parts.minutes.length !== lastDisplayMinuteDigits
+        || els.time.classList.contains("hours-format") !== Boolean(hours);
       lastDisplayTimeLabel = label;
       lastDisplayMinuteDigits = parts.minutes.length;
+      els.time.classList.toggle("hours-format", Boolean(hours));
+      els.timeSeparator.textContent = separator;
+      els.timeUnit.textContent = unit;
+      els.timeUnit.hidden = !hours;
       els.timeMinutes.textContent = parts.minutes;
       els.timeSeconds.textContent = parts.seconds;
       els.time.setAttribute("aria-label", label);
@@ -7110,6 +7147,7 @@
       state.primaryPinRequired = Boolean(remote.primaryPinRequired);
       state.primaryPinRevision = remote.primaryPinRevision || 0;
       state.ownPrimaryPinSaved = Boolean(remote.ownPrimaryPinSaved);
+      state.festivalHours = remote.festivalHours === true;
       state.showBrowserNumbers = Boolean(remote.showBrowserNumbers);
       state.browserDisplayNumber = Math.max(0, Math.round(Number(remote.browserDisplayNumber) || 0));
       state.showServerTime = Boolean(remote.showServerTime);
@@ -7135,6 +7173,7 @@
       els.instancesSoundToggle.checked = instancesSoundEnabled;
       els.instancesFullscreenToggle.checked = instancesFullscreenEnabled;
       els.flashToggle.checked = state.flashing;
+      els.festivalHoursToggle.checked = state.festivalHours;
       els.muteBreakWarningsToggle.checked = !state.muteBreakWarnings;
       els.speakerKeepAwakeToggle.checked = state.speakerKeepAwake !== false;
       els.festivalAnnouncementsToggle.checked = state.festivalAnnouncements;
@@ -7267,6 +7306,7 @@
       state.finalAppealClassicElapsed = Number(remote.finalAppealClassicElapsed) || 0;
       state.classicCueFloor = Number(remote.classicCueFloor) || 0;
       state.startListFinalSkippedRotations = Array.isArray(remote.startListFinalSkippedRotations) ? remote.startListFinalSkippedRotations : undefined;
+      state.festivalHours = remote.festivalHours === true;
       state.showBrowserNumbers = Boolean(remote.showBrowserNumbers);
       state.browserDisplayNumber = Math.max(0, Math.round(Number(remote.browserDisplayNumber) || 0));
       state.showServerTime = Boolean(remote.showServerTime);
@@ -10837,7 +10877,7 @@
     }
 
     function flash() {
-      if (!state.flashing) return;
+      if (!state.flashing || state.runtimePreset === "festival") return;
       document.body.classList.remove("flash");
       void document.body.offsetWidth;
       document.body.classList.add("flash");
@@ -12146,6 +12186,9 @@
       try {
       if (clockCalibrationPending && !standaloneMode && (!lastMeasuredClockServerInstanceId
         || lastMeasuredClockServerInstanceId !== lastServerInstanceId)) {
+        els.time.classList.remove("hours-format");
+        els.timeSeparator.textContent = ":";
+        els.timeUnit.hidden = true;
         setElementText(els.timeMinutes, "--");
         setElementText(els.timeSeconds, "--");
         els.time.setAttribute("aria-label", "--:--");
@@ -12169,6 +12212,7 @@
       const canonicalElapsed = elapsedSeconds();
       const canonicalSegment = getCurrentSegment(canonicalElapsed);
       const settings = activeSettings();
+      setElementClass(document.body, "festival-break", state.runtimePreset === "festival" && canonicalSegment?.type === "break");
       const canonicalFrame = { elapsed: canonicalElapsed, segment: canonicalSegment };
       const displayIdentity = [
         lastServerInstanceId, lastServerVersion, language, state.runtimePreset,
@@ -12558,6 +12602,7 @@
       els.instancesSoundToggle.disabled = !serverControls;
       els.instancesFullscreenToggle.disabled = !serverControls;
       els.flashToggle.disabled = !available;
+      els.festivalHoursToggle.disabled = !available;
       els.muteBreakWarningsToggle.disabled = !available;
       els.speakerKeepAwakeToggle.disabled = !available;
       els.festivalAnnouncementsToggle.disabled = !available;
@@ -13909,6 +13954,13 @@
       sendServerAction("instancesFullscreen", {
         enabled: els.instancesFullscreenToggle.checked
       });
+    });
+
+    els.festivalHoursToggle.addEventListener("change", () => {
+      state.festivalHours = els.festivalHoursToggle.checked;
+      render("festival-hours");
+      if (standaloneMode) { saveOfflineSnapshot(); return; }
+      sendServerAction("festivalHours", { enabled: state.festivalHours });
     });
 
     els.flashToggle.addEventListener("change", () => {
