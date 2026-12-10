@@ -173,7 +173,7 @@ jobs:
         with: { name: windows-launcher, path: build-artifacts/windows-launcher }
       - name: Install ZIP tool for portable payload assembly
         shell: powershell
-        run: choco install zip --yes --no-progress
+        run: choco install zip unzip --yes --no-progress
       - name: Build portable payload
         shell: bash
         env:
