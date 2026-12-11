@@ -129,6 +129,15 @@ internal static class UnixLauncherHarness
                     Check(yes.RestartRequested, "Yes requests existing launcher restart");
                     owner.PrepareExit(); owner.Close();
                 }
+                var missingParameterBytes = File.ReadAllBytes(path);
+                File.WriteAllText(path, "http_port=8008\r\n# Old configuration\r\n");
+                var olderModel = FdvBoulderingTimerLauncher.LauncherParameters.Load(args[1]);
+                var leadingZero = olderModel.Entries.Single(x => x.Key == "timer_hide_leading_zero_with_lists");
+                Check(leadingZero.Value == "true" && leadingZero.Choices.SequenceEqual(new[] { "false", "true" }), "New parameter is editable in older configurations");
+                Check(!olderModel.Save(), "Unchanged new default preserves older file");
+                leadingZero.Value = "false";
+                Check(olderModel.Save() && File.ReadAllText(path).EndsWith("timer_hide_leading_zero_with_lists=false\r\n"), "Changed new parameter is appended to older file");
+                File.WriteAllBytes(path, missingParameterBytes);
                 var model = FdvBoulderingTimerLauncher.LauncherParameters.Load(args[1]);
                 model.Entries.Single(x => x.Key == "http_port").Value = "18090";
                 File.AppendAllText(path, "# external edit\r\n");

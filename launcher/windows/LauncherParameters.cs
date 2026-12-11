@@ -26,7 +26,7 @@ namespace FdvBoulderingTimerLauncher
                 }
             }
         }
-        private const string BooleanKeys = "|primary_browser|sound|sound_in_other_browsers|festival_announcements|flashing|no_sound_warm|speaker_keep_awake|timer_vertical_stretch|";
+        private const string BooleanKeys = "|primary_browser|sound|sound_in_other_browsers|festival_announcements|flashing|no_sound_warm|speaker_keep_awake|timer_vertical_stretch|timer_hide_leading_zero_with_lists|";
         internal readonly List<Entry> Entries = new List<Entry>();
         private readonly string _path, _original;
         private readonly byte[] _originalBytes;
@@ -46,6 +46,8 @@ namespace FdvBoulderingTimerLauncher
                 if (index < 0) Entries.Add(new Entry(key, value)); else Entries[index].Value = Entries[index].OriginalValue = value;
             }
             if (Entries.Count == 0) throw new IOException(Local("No parameters found in params.txt.", "В params.txt не найдены параметры."));
+            if (!Entries.Exists(delegate(Entry e) { return e.Key == "timer_hide_leading_zero_with_lists"; }))
+                Entries.Add(new Entry("timer_hide_leading_zero_with_lists", "true"));
         }
         internal static LauncherParameters Load(string directory) { return new LauncherParameters(Path.Combine(directory, "params.txt")); }
         internal static string Local(string english, string russian) { return LauncherLanguage.Russian ? russian : english; }
@@ -74,10 +76,12 @@ namespace FdvBoulderingTimerLauncher
             if (Convert.ToBase64String(current) != Convert.ToBase64String(_originalBytes))
                 throw new IOException(Local("params.txt has changed. Close and reopen Settings before saving.", "Файл params.txt изменился. Закройте и заново откройте настройки перед сохранением."));
             string[] lines = _original.Split('\n');
+            var existingKeys = new List<string>();
             for (int i = 0; i < lines.Length; i++)
             {
                 string key, value;
                 if (!Parse(lines[i], out key, out value)) continue;
+                existingKeys.Add(key);
                 int index = Entries.FindIndex(delegate(Entry e) { return e.Key == key; });
                 if (index < 0) continue;
                 Entry entry = Entries[index];
@@ -86,10 +90,18 @@ namespace FdvBoulderingTimerLauncher
                 int split = lines[i].IndexOf('=');
                 lines[i] = lines[i].Substring(0, split + 1) + entry.Value.Trim() + (lines[i].EndsWith("\r") ? "\r" : "");
             }
+            string body = String.Join("\n", lines);
+            string newline = _original.Contains("\r\n") ? "\r\n" : "\n";
+            foreach (Entry entry in Entries)
+            {
+                if (entry.Value == entry.OriginalValue || existingKeys.Contains(entry.Key)) continue;
+                if (body.Length > 0 && !body.EndsWith("\n")) body += newline;
+                body += entry.Key + "=" + entry.Value + newline;
+            }
             string temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                File.WriteAllText(temporary, String.Join("\n", lines), new UTF8Encoding(_bom));
+                File.WriteAllText(temporary, body, new UTF8Encoding(_bom));
                 File.Replace(temporary, _path, null);
             }
             finally { if (File.Exists(temporary)) File.Delete(temporary); }
@@ -149,6 +161,7 @@ namespace FdvBoulderingTimerLauncher
             { "timer_font_file", "Font file (inside fonts)", "Файл шрифта (в папке fonts)" },
             { "timer_font", "Fallback font (CSS)", "Запасной шрифт (CSS)" },
             { "timer_vertical_stretch", "Stretch digits by default", "Растягивать цифры по умолчанию" },
+            { "timer_hide_leading_zero_with_lists", "Hide leading minute zero with start lists", "Убирать 0 в минутах при показе списков" },
             { "timer_vertical_stretch_max_percent", "Maximum digit height (%)", "Максимальная высота цифр (%)" },
             { "countdown_text_color", "Countdown: text color", "Отсчёт: цвет текста" },
             { "countdown_background_color", "Countdown: background", "Отсчёт: фон" },

@@ -1313,7 +1313,9 @@
         var i;
 
         if (text === "--:--") minuteDigits = 2;
-        if (minuteDigits < 2) minuteDigits = 2;
+        var minimumDigits = state && state.config && state.config.timerHideLeadingZeroWithLists
+          && protocolIsVisible() && text !== "--:--" ? 1 : 2;
+        if (minuteDigits < minimumDigits) minuteDigits = minimumDigits;
         for (i = 0; i < minuteDigits; i += 1) {
           wide += "8";
         }
@@ -2699,6 +2701,9 @@
         document.body.style.backgroundColor = "#161b22";
         timeEl.style.color = countdownPhase ? timerColors.countdownText : breakColors ? timerColors.breakText : view.warning ? timerColors.warningText : timerColors.rotationText;
         var label = formatTime(view.seconds);
+        if (state && state.config && state.config.timerHideLeadingZeroWithLists
+          && protocolIsVisible() && activeSettings().rotationSeconds < 600
+          && /^0[0-9]:/.test(label)) label = label.slice(1);
         if (state && state.runtimePreset === "festival" && state.festivalHours && view.seconds >= 3600) {
           var minutes = Math.floor(view.seconds / 60);
           label = Math.floor(minutes / 60) + (state.language === "en" ? "h" : "ч")

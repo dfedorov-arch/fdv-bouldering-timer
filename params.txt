@@ -50,6 +50,9 @@ timer_font=Arial, sans-serif
 # Enable stretching by default for new screens; per-screen choices override it.
 timer_vertical_stretch=false
 
+# Omit the leading minute zero with visible start lists and a rotation shorter than 10 minutes.
+timer_hide_leading_zero_with_lists=true
+
 # Maximum vertical digit size relative to proportional fitting (percent).
 # 100 or less disables stretching and makes the per-screen badge gray.
 # Restart the server after changing this value.

@@ -86,6 +86,46 @@ for (const preset of ["classic", "final"]) {
   }
 }
 
+for(const enabled of [true,false])test(`short rotations omit the leading zero only with lists and the startup setting ${enabled}`,async({browser})=>{
+  await runFixture(async server=>{
+    await server.action({type:"primary",primaryClientId:"clock-test"});
+    await server.action({type:"startLists",startLists:[{
+      headers:["#","Athlete"],routeCount:4,rows:[["1","Athlete 1"],["2","Athlete 2"]]
+    }]});
+    const primary=await open(browser,server,"clock-test");
+    const legacy=await open(browser,server,"zero-legacy",undefined,true);
+    try{
+      const assertLabels=async label=>{
+        await expect(primary.page.locator("#time")).toHaveAttribute("aria-label",label);
+        await expect(legacy.page.locator("#time")).toContainText(label);
+      };
+      expect((await server.state()).config.timerHideLeadingZeroWithLists).toBe(enabled);
+      await assertLabels("05:00");
+      for(const id of ["clock-test","zero-legacy"])
+        await server.action({type:"startListDisplay",targetClientId:id,listIndex:0,enabled:true});
+      await server.action({type:"startListEnabled",enabled:true});
+      await expect(primary.page.locator(".start-list-table")).toBeVisible();
+      await assertLabels(enabled?"5:00":"05:00");
+
+      await server.action({type:"settings",activePreset:"classic",settings:{rotationMinutes:20,breakSeconds:15,oneShot:false}});
+      await server.action({type:"seek",elapsed:601});
+      await assertLabels("09:59");
+      await server.action({type:"reset",activePreset:"classic",settings:{rotationSeconds:600,breakSeconds:15,oneShot:false}});
+      await server.action({type:"seek",elapsed:1});
+      await assertLabels("09:59");
+
+      await server.action({type:"reset",activePreset:"classic",settings:{rotationSeconds:300,breakSeconds:15,oneShot:false}});
+      await server.action({type:"seek",elapsed:299});
+      await assertLabels(enabled?"0:01":"00:01");
+      await server.action({type:"seek",elapsed:300});
+      await assertLabels(enabled?"0:15":"00:15");
+      await server.action({type:"startListEnabled",enabled:false});
+      await assertLabels("00:15");
+      expect([...primary.errors,...legacy.errors]).toEqual([]);
+    }finally{await primary.context.close();await legacy.context.close();}
+  },{liveClocks:false,startupParams:{timer_hide_leading_zero_with_lists:String(enabled)}});
+});
+
 test("Festival hours setting synchronizes Modern and Legacy and returns to seconds below an hour",async({browser})=>{
   await runFixture(async server=>{
     await server.action({type:"primary",primaryClientId:"clock-test"});

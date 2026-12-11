@@ -2018,6 +2018,7 @@
       transform: none;
     }
     .time.hours-format #timeMinutes { min-width: 1ch; }
+    .time.compact-minutes #timeMinutes { min-width: 1ch; }
 
     .time-separator {
       flex: 0 0 auto;
@@ -6811,15 +6812,21 @@
       const parts = hours
         ? { minutes: String(Math.floor(seconds / 3600)), seconds: String(Math.floor(seconds / 60) % 60).padStart(2, "0") }
         : timeParts(seconds);
+      const compactMinutes = !hours && lastStartupConfig?.timerHideLeadingZeroWithLists === true
+        && document.body.classList.contains("start-list-visible")
+        && activeSettings().rotationSeconds < 600 && Number(parts.minutes) < 10;
+      if (compactMinutes) parts.minutes = String(Number(parts.minutes));
       const separator = hours ? language === "ru" ? "ч" : "h" : ":";
       const unit = hours ? language === "ru" ? "м" : "m" : "";
       const label = `${parts.minutes}${separator}${parts.seconds}${unit}`;
       if (label === lastDisplayTimeLabel) return;
       const minuteDigitsChanged = parts.minutes.length !== lastDisplayMinuteDigits
-        || els.time.classList.contains("hours-format") !== Boolean(hours);
+        || els.time.classList.contains("hours-format") !== Boolean(hours)
+        || els.time.classList.contains("compact-minutes") !== Boolean(compactMinutes);
       lastDisplayTimeLabel = label;
       lastDisplayMinuteDigits = parts.minutes.length;
       els.time.classList.toggle("hours-format", Boolean(hours));
+      els.time.classList.toggle("compact-minutes", Boolean(compactMinutes));
       els.timeSeparator.textContent = separator;
       els.timeUnit.textContent = unit;
       els.timeUnit.hidden = !hours;

@@ -44,6 +44,7 @@ function harness(settings = { rotationSeconds: 60, breakSeconds: 0, oneShot: fal
     state: { running: true, completed: false, timeline: [1], serverStartedAt: 0,
       elapsedBeforePause: 0, runtimePreset: "classic" },
     lastServerInstanceId: "server-a", lastServerVersion: 1, language: "ru",
+    lastStartupConfig: null,
     standaloneMode: false, isViewerClient: false, isScrubbing: false, resumeSnapPending: false,
     clockCalibrationPending: false,
     serverClockRate: 1,

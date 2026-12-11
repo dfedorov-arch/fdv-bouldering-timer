@@ -359,6 +359,7 @@ const config = {
   timerFont: textParam(params, "timer_font", defaultConfig.timerFont),
   timerVerticalStretchMaxPercent: timerStretch.percent(params.timer_vertical_stretch_max_percent),
   timerVerticalStretchDefault: boolParam(params, "timer_vertical_stretch", false),
+  timerHideLeadingZeroWithLists: boolParam(params, "timer_hide_leading_zero_with_lists", true),
   countdownTextColor: textParam(params, "countdown_text_color", defaultConfig.countdownTextColor),
   countdownBackgroundColor: textParam(params, "countdown_background_color", defaultConfig.countdownBackgroundColor),
   rotationTextColor: textParam(params, "rotation_text_color", defaultConfig.rotationTextColor),
